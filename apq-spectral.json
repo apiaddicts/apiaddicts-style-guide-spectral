@@ -13,6 +13,7 @@
     "apq-require-response-on-path-params",
     "apq-required-fields-exist",
     "apq-response-media-type",
+    "apq-request-media-type",
     "apq-security-check",
     "apq-custom-field",
     "apq-check-examples-coverage",
@@ -175,10 +176,13 @@
       "description": "Default request media type should be defined for operations.",
       "message": "OAR009: Default request media type is mandatory.",
       "severity": "warn",
-      "given": "$..content",
+      "given": "$",
       "then": {
-        "field": "application/json",
-        "function": "truthy"
+        "function": "apq-request-media-type",
+        "functionOptions": {
+          "default-media-type": "application/json",
+          "media-type-exceptions": "-"
+        }
       }
     },
     "apiq:OAR010": {
