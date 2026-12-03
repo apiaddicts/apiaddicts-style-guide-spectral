@@ -7,6 +7,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.9.0] - 2026-12-03
+
+### Added
+
+- OAR122 - ServersDefined - New rule: the API must define its servers with absolute `http` or `https` URLs, so the API gateway knows where to route the traffic. In OpenAPI 3 the root `servers` must be non-empty, and every server of the root, path items and operations (including OpenAPI 3.2 `query` and `additionalOperations`) must have an absolute `http(s)` URL once its variables are replaced by their `default` values; every variable must have a string `default` and every variable used in a `url` must be declared. Callbacks and webhooks are not evaluated. In OpenAPI 2 `host` must be a host name with optional port, `schemes` must only contain `http`/`https`, and `basePath` must start with `/`. Servers reached through `$ref` are reported once, on the referenced definition. Backed by the new `apq-servers-defined` function.
+
+### Changed
+
+- The default severity of the minor OpenAPI rules is now `warn` instead of `error`: OAR009, OAR011, OAR027, OAR046, OAR047, OAR050, OAR051, OAR076, OAR090, OAR091 and OAR111.
+
+### Fixed
+
+- OAR009 - The default request media type is now checked by the new `apq-request-media-type` function instead of the core `truthy` function on every `content`, so response bodies are no longer flagged. Request bodies (OpenAPI 3) and `consumes` (OpenAPI 2) are checked. New options: `default-media-type` (default `application/json`; a blank or non-string value falls back to it) and `media-type-exceptions` (comma-separated media types accepted instead of the default; default `-`, no exceptions).
+- OAR099 - The `api-` prefix is now checked only on the API base path (the Swagger 2.0 `basePath` or the path of each root `servers[*].url`), and path keys are no longer flagged. The prefix must be in the first segment of the base path; scheme, host, port, query and fragment are ignored, relative URLs are evaluated by their path, and a base path without segments is reported. The version segment is no longer required by this rule.
+
 ## [1.8.2] - 2026-11-19
 
 ### Fixed
