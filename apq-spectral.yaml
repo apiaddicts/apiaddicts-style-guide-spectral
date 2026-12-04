@@ -481,12 +481,14 @@ rules:
         notMatch: "^(Cookie|Set-Cookie)$"
   apiq:OAR037:
     description: "String schemas must specify a valid format, or a valid pattern when no format is defined."
-    message: "OAR037: String schemas must specify a valid format (date, date-time, password, byte, binary, email, uuid, uri, hostname, ipv4, ipv6, HEX, HEX(16), json, xml, or base64), or a valid pattern when no format is defined."
+    message: "{{error}}"
     severity: error
     resolved: false
     given: "$..[?(@ && @.type)]"
     then:
       function: apq-schema-format
+      functionOptions:
+        formats-allowed: "date,date-time,password,byte,binary,email,uuid,uri,hostname,ipv4,ipv6,HEX,HEX(16),json,xml,base64"
   apiq:OAR038:
     description: "The 201 response schema of a POST operation must only have the allowed top-level properties ('data' or 'error' by default), each with at least one sub-property, and every required one."
     message: "{{error}}"
