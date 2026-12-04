@@ -1,8 +1,15 @@
-const VALID_FORMATS = new Set([
-  'date', 'date-time', 'password', 'byte', 'binary', 'email',
-  'uuid', 'uri', 'hostname', 'ipv4', 'ipv6', 'hex', 'hex(16)',
-  'json', 'xml', 'base64'
-]);
+const DEFAULT_FORMATS_ALLOWED = 'date,date-time,password,byte,binary,email,uuid,uri,hostname,ipv4,ipv6,HEX,HEX(16),json,xml,base64';
+
+function parseFormats(value) {
+  return String(value).split(',').map((format) => format.trim()).filter((format) => format.length > 0);
+}
+
+function allowedFormats(options) {
+  const configured = options && typeof options['formats-allowed'] === 'string'
+    ? parseFormats(options['formats-allowed'])
+    : [];
+  return configured.length > 0 ? configured : parseFormats(DEFAULT_FORMATS_ALLOWED);
+}
 
 function isValidPattern(pattern) {
   try {
@@ -26,7 +33,7 @@ function isNotASchemaNode(path) {
   return last >= 0 && path[last] === 'headers' && (last === 0 || path[last - 1] !== 'properties');
 }
 
-module.exports = (targetVal, _options, context) => {
+module.exports = (targetVal, options, context) => {
   if (isNotASchemaNode(context.path)) {
     return [];
   }
@@ -39,10 +46,14 @@ module.exports = (targetVal, _options, context) => {
     return [];
   }
 
+  const formats = allowedFormats(options);
+  const message = `OAR037: String schemas must specify a valid format (${formats.join(', ')}), or a valid pattern when no format is defined.`;
+
   const format = targetVal.format;
   if (format !== undefined && format !== null) {
-    if (!VALID_FORMATS.has(String(format).toLowerCase())) {
-      return [{ message: context.rule.message, path: typePath }];
+    const validFormats = new Set(formats.map((allowed) => allowed.toLowerCase()));
+    if (!validFormats.has(String(format).toLowerCase())) {
+      return [{ message, path: typePath }];
     }
     return [];
   }
@@ -57,5 +68,5 @@ module.exports = (targetVal, _options, context) => {
     return [];
   }
 
-  return [{ message: context.rule.message, path: typePath }];
+  return [{ message, path: typePath }];
 };
