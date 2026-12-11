@@ -248,7 +248,7 @@ rules:
         exclude_patterns: "get,me,search,delete"
   apiq:OAR018:
     description: Operation not recommended for resource path depending on HTTP verb
-    message: "OAR018: Operation not recommended for resource path: {{path}} ({{verb}})"
+    message: "{{error}}"
     documentationUrl: "https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR018.md"
     severity: warn
     given: "$.paths"
@@ -405,9 +405,9 @@ rules:
         path-exclusions: "/status"
   apiq:OAR030:
     description: "The configured status endpoint must be declared with the configured HTTP method."
-    message: "OAR030: The required status endpoint is not declared or does not have the required method."
+    message: "{{error}}"
     severity: error
-    given: "$.paths"
+    given: "$"
     then:
       function: apq-status-endpoint-check
       functionOptions:
@@ -507,7 +507,9 @@ rules:
     message: "{{error}}"
     documentationUrl: https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR039.md
     severity: error
-    given: "$.paths[*][*]"
+    given:
+      - "$.paths[*][*]"
+      - "$.paths[*].additionalOperations[*]"
     then:
       function: apq-standard-response-codes
       functionOptions:
@@ -682,18 +684,20 @@ rules:
       function: apq-numeric-missing-format
   apiq:OAR053:
     description: "Response headers for API observability and tracing must be defined (excluding 204 responses and health endpoints)."
-    message: "OAR053: Response must include mandatory headers and exclude forbidden headers."
+    message: "{{error}}"
     documentationUrl: "https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR053.md"
     severity: error
-    given: "$.paths[*][*].responses[*]"
+    given:
+      - "$.paths[*][*].responses[*]"
+      - "$.paths[*].additionalOperations[*].responses[*]"
     then:
-      - function: apq-response-headers
-        functionOptions:
-          mandatory-headers: "x-trace-id"
-          allowed-headers: "idcorrelacion,x-correlacionid,x-global-trasaction-id,x-power-by,x-trace-id,x-request-id"
-          included-response-codes: "*"
-          excluded-response-codes: "204"
-          path-exclusions: "/status"
+      function: apq-response-headers
+      functionOptions:
+        mandatory-headers: "x-trace-id"
+        allowed-headers: "idcorrelacion,x-correlacionid,x-global-trasaction-id,x-power-by,x-trace-id,x-request-id"
+        included-response-codes: "*"
+        excluded-response-codes: "204"
+        path-exclusions: "/status"
   apiq:OAR054:
     description: "Ensure the host matches the specified format"
     message: "OAR054: Hostname must be a subdomain of the organization's domain name."
@@ -1198,7 +1202,7 @@ rules:
       function: truthy
   apiq:OAR113:
     description: "Field or extension must be at the assigned location"
-    message: "OAR113: Field or extension x-custom-example must be at the assigned location"
+    message: "{{error}}"
     documentationUrl: "https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR113.md"
     severity: warn
     given: "$"
@@ -1209,17 +1213,19 @@ rules:
         fieldLocation: "path,operation_get,response_200"
   apiq:OAR114:
     description: "Response headers for API security and key management must be defined (excluding 204 responses)."
-    message: "OAR114: Response must include mandatory headers and exclude forbidden headers."
+    message: "{{error}}"
     documentationUrl: "https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR114.md"
     severity: "error"
-    given: "$.paths[*][*].responses[*]"
+    given:
+      - "$.paths[*][*].responses[*]"
+      - "$.paths[*].additionalOperations[*].responses[*]"
     then:
-      - function: apq-response-headers
-        functionOptions:
-          mandatory-headers: "x-api-key"
-          allowed-headers: "x-api-key,traceId,dateTime"
-          excluded-response-codes: "204"
-          path-exclusions: "/status"
+      function: apq-response-headers
+      functionOptions:
+        mandatory-headers: "x-api-key"
+        allowed-headers: "x-api-key,traceId,dateTime"
+        excluded-response-codes: "204"
+        path-exclusions: "/status"
   apiq:OAR115:
     description: "All fields listed in the required array must be defined in the schema properties."
     message: "OAR115: All fields in the required array must be defined in schema properties."
