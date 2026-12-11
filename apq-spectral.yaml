@@ -63,6 +63,14 @@ functions:
   - apq-parameter-ref-suffix
   - apq-schema-property-casing
   - apq-servers-defined
+  - apq-mandatory-query-params
+  - apq-forbidden-query-params
+  - apq-request-headers
+  - apq-host-format
+  - apq-base-path-parts
+  - apq-request-body-ref-suffix
+  - apq-response-ref-suffix
+  - apq-verb-path-words
 rules:
   apiq:OAR001:
     description: "For security reasons and as a REST best practice, the HTTPS protocol is mandatory."
@@ -341,21 +349,29 @@ rules:
         paths: "/examples"
         pathValidationStrategy: "/include"
   apiq:OAR023:
-    description: "$total must be defined as a query parameter in all collection operations (excluding detail endpoints and health checks)."
-    message: "OAR023: $total must be defined as a query parameter in this operation."
+    description: "$total must be defined as a query parameter in the collection GET operations selected by the configured paths (detail endpoints are never checked)."
+    message: "{{error}}"
+    documentationUrl: "https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR023.md"
     severity: error
-    given: "$.paths[?(!@property.match(/\\/me(\\/|$)/) && !@property.match(/\\/\\{[^}]+\\}$/) && !@property.match(/status|health|ping/))].get.parameters"
+    given: "$.paths"
     then:
-      field: "$[?(@.name == '$total' && @.in == 'query')]"
-      function: truthy
+      function: apq-collection-query-param-required
+      functionOptions:
+        parameterName: "$total"
+        paths: "/me,/health,/ping,/status"
+        pathValidationStrategy: "/exclude"
   apiq:OAR024:
-    description: "$start must be defined as a query parameter in all collection operations (excluding detail endpoints and health checks)."
-    message: "OAR024: $start must be defined as a query parameter in this operation."
+    description: "$start must be defined as a query parameter in the collection GET operations selected by the configured paths (detail endpoints are never checked)."
+    message: "{{error}}"
+    documentationUrl: "https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR024.md"
     severity: error
-    given: "$.paths[?(!@property.match(/\\/me(\\/|$)/) && !@property.match(/\\/\\{[^}]+\\}$/) && !@property.match(/status|health|ping/))].get.parameters"
+    given: "$.paths"
     then:
-      field: "$[?(@.name == '$start' && @.in == 'query')]"
-      function: truthy
+      function: apq-collection-query-param-required
+      functionOptions:
+        parameterName: "$start"
+        paths: "/me,/health,/ping,/status"
+        pathValidationStrategy: "/exclude"
   apiq:OAR025:
     description: "$limit must be defined as an integer query parameter in the collection GET operations selected by the configured paths."
     message: "{{error}}"
@@ -438,15 +454,18 @@ rules:
       functionOptions:
         ambiguous-names: "elementos,instancias,recursos,valores,terminos,objetos,articulos,elements,instances,resources,values,terms,objects,items"
   apiq:OAR033:
-    description: "Request operation parameters must not include forbidden headers (Accept, Content-Type, Authorization). Note: This validates REQUEST headers, not response headers (see OAR053/114 for response header validation)."
-    message: "OAR033: The request header parameter '{{value}}' is not allowed in operations."
+    description: "Request header parameters must include the mandatory headers, marked as required, and must not include forbidden headers or headers outside the allowed ones. Note: This validates REQUEST headers, not response headers (see OAR053/114 for response header validation)."
+    message: "{{error}}"
+    documentationUrl: "https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR033.md"
     severity: error
-    given: "$.paths[*][get,post,put,patch,delete].parameters[?(@.in == 'header')]"
+    given: "$.paths"
     then:
-      field: "name"
-      function: pattern
+      function: apq-request-headers
       functionOptions:
-        notMatch: "^(Accept|Content-Type|Authorization)$"
+        mandatory-headers: ""
+        allowed-headers: ""
+        forbidden-headers: "Accept, Content-Type, Authorization"
+        path-exclusions: ""
   apiq:OAR034:
     description: "GET success JSON responses on collection paths must define an object schema with a paging block that complies with paging-schema (required start, limit and links with self/previous/next; optional numPages and total as integers)."
     message: "{{error}}"
@@ -699,15 +718,15 @@ rules:
         excluded-response-codes: "204"
         path-exclusions: "/status"
   apiq:OAR054:
-    description: "Ensure the host matches the specified format"
-    message: "OAR054: Hostname must be a subdomain of the organization's domain name."
+    description: "The host of the API must be a subdomain of the organization's domain name: the OpenAPI 2 host or the host of every root server url must match the host regex."
+    message: "{{error}}"
+    documentationUrl: "https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR054.md"
     severity: error
-    given: "$.servers[*]"
+    given: "$"
     then:
-      field: url
-      function: pattern
+      function: apq-host-format
       functionOptions:
-        match: ^(http(s)?:\/\/.)[-a-zA-Z0-9@:%._\+~#=]{2,256}\.apiquality.io\b([-a-zA-Z0-9@:%_\+.~#?&\/=]*)$
+        host-regex: "^([a-zA-Z0-9-]+\\.)+apiquality\\.io$"
   apiq:OAR060:
     description: "All query parameters must be defined as optional."
     message: "{{error}}"
@@ -823,17 +842,17 @@ rules:
     then:
       function: apq-numeric-path-param
   apiq:OAR071:
-    description: "Query parameters 'param1', 'param2', and 'param3' must be defined in the operation."
-    message: "OAR071: Query parameters 'param1', 'param2', and 'param3' must be defined."
+    description: "The mandatory query parameters must be defined in the GET operations of the configured paths."
+    message: "{{error}}"
+    documentationUrl: "https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR071.md"
     severity: error
-    given: "$.paths[*].get.parameters"
+    given: "$.paths"
     then:
-      - field: "$[?(@.name == 'param1')]"
-        function: truthy
-      - field: "$[?(@.name == 'param2')]"
-        function: truthy
-      - field: "$[?(@.name == 'param3')]"
-        function: truthy
+      function: apq-mandatory-query-params
+      functionOptions:
+        mandatory-query-params: "param1, param2, param3"
+        paths: ""
+        pathValidationStrategy: "/exclude"
   apiq:OAR072:
     description: "Responses with status codes other than 200 must not include a stack trace property, whatever its casing or separators (stackTrace, stack_trace, stack-trace)."
     message: "{{error}}"
@@ -954,15 +973,17 @@ rules:
       functionOptions:
         fields-to-apply: "product,line,price"
   apiq:OAR083:
-    description: "Certain parameters (e.g., email, password) should not pass through the querystring."
-    message: "OAR083: The parameter '{{value}}' should not pass through the querystring."
+    description: "Certain parameters (e.g., email, password) should not pass through the querystring of the configured paths."
+    message: "{{error}}"
+    documentationUrl: "https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR083.md"
     severity: error
-    given: "$.paths[*][get,post,put,patch,delete].parameters[?(@.in == 'query')]"
+    given: "$.paths"
     then:
-      field: "name"
-      function: pattern
+      function: apq-forbidden-query-params
       functionOptions:
-        notMatch: "^(email|password)$"
+        forbidden-query-params: "email, password"
+        paths: ""
+        pathValidationStrategy: "/exclude"
   apiq:OAR084:
     description: "Some formats should not pass through this querystring."
     message: "{{error}}"
@@ -1016,25 +1037,27 @@ rules:
       functionOptions:
         default-suffix: "Param"
   apiq:OAR089:
-    description: "The $ref of a request body must end with the suffix Body."
-    message: "OAR089: The $ref of a request body must end with the suffix Body."
+    description: "The $ref of a request body must end with the configured suffix (Body by default)."
+    message: "{{error}}"
+    documentationUrl: "https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR089.md"
     severity: "warn"
     resolved: false
-    given: "$..requestBody.$ref"
+    given: "$"
     then:
-      function: pattern
+      function: apq-request-body-ref-suffix
       functionOptions:
-        match: "Body$"
+        default-suffix: "Body"
   apiq:OAR090:
-    description: "The $ref of a response must end with the suffix Response."
-    message: "OAR090: The $ref of a response must end with the suffix Response"
+    description: "The $ref of a response must end with the configured suffix (Response by default)."
+    message: "{{error}}"
+    documentationUrl: "https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR090.md"
     severity: warn
-    given: "$.paths[*][*].responses[*].$ref"
-    then:
-      function: pattern
-      functionOptions:
-        match: ".*Response$"
     resolved: false
+    given: "$"
+    then:
+      function: apq-response-ref-suffix
+      functionOptions:
+        default-suffix: "Response"
   apiq:OAR091:
     description: "Parameters must contain only $ref references."
     message: "OAR091: Parameters must contain only $ref references."
@@ -1085,14 +1108,15 @@ rules:
       functionOptions:
         match: "^https?://[^/]+/[^/]+/[^/]+"
   apiq:OAR098:
-    description: "The base path must not contain more than two parts."
-    message: "OAR098: Path has too many parts."
+    description: "The base path (OpenAPI 2 basePath or path of every root server url) must not contain more parts than the configured maximum."
+    message: "{{error}}"
+    documentationUrl: "https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR098.md"
     severity: "error"
-    given: "$.servers[*].url"
+    given: "$"
     then:
-      function: pattern
+      function: apq-base-path-parts
       functionOptions:
-        notMatch: "^https?://[^/]+/([^/]+/){2,}[^/]+"
+        long-base-path: 2
   apiq:OAR099:
     description: "API name must start with prefix 'api-'."
     message: "OAR099: API name must start with prefix 'api-'."
@@ -1116,58 +1140,81 @@ rules:
       functionOptions:
         match: "^(https?://[^/]+)?(?:/[^/]+)*/v[0-9]+$"
   apiq:OAR101:
-    description: "The first part of the path should be one of the allowed paths (e.g., '/hello')."
-    message: "OAR101: The first part of the path should be one of the allowed paths."
+    description: "The first part of the base path (OpenAPI 2 basePath or path of every root server url) must be one of the allowed values."
+    message: "{{error}}"
+    documentationUrl: "https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR101.md"
     severity: "error"
-    given: "$.servers[*].url"
+    given: "$"
     then:
-      function: pattern
+      function: apq-base-path-parts
       functionOptions:
-        match: "^https?://[^/]+/hello/.*$"
+        first-part-values: "hello"
   apiq:OAR102:
-    description: "The second part of the path should be one of the allowed values."
-    message: "OAR102: The second part of the path should be one of the allowed values."
+    description: "The second part of the base path (OpenAPI 2 basePath or path of every root server url) must be one of the allowed values."
+    message: "{{error}}"
+    documentationUrl: "https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR102.md"
     severity: "error"
-    given: "$.servers[*].url"
+    given: "$"
     then:
-      function: pattern
+      function: apq-base-path-parts
       functionOptions:
-        match: "^https?://[^/]+/hola/hello$"
+        second-part-values: "hello"
   apiq:OAR103:
-    description: "GET requests are not recommended for resource paths containing 'get' or 'delete', as this may indicate a design flaw."
-    message: "OAR103: GET request should not be used on paths containing 'get' or 'delete'."
+    description: "GET requests are not recommended for resource paths with a segment or path parameter named like one of the words to exclude ('get' or 'delete' by default), as this may indicate a design flaw."
+    message: "{{error}}"
+    documentationUrl: "https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR103.md"
     severity: error
-    given: "$.paths[?(@property.match(/(get|delete)/))].get"
+    given: "$.paths"
     then:
-      function: falsy
+      function: apq-verb-path-words
+      functionOptions:
+        method: get
+        words-to-exclude: "get,delete"
   apiq:OAR104:
-    description: "POST requests should not be used on paths ending with 'me' or a templated parameter."
-    message: "OAR104: POST requests should not target paths ending in 'me' or a path parameter like '{id}'."
+    description: "POST requests should not be used on paths ending with a path parameter or with one of the words to exclude ('me' by default)."
+    message: "{{error}}"
+    documentationUrl: "https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR104.md"
     severity: error
-    given: "$.paths[?(/\\/(me|{[^}]+})$/.test(@property))].post"
+    given: "$.paths"
     then:
-      function: falsy
+      function: apq-verb-path-words
+      functionOptions:
+        method: post
+        words-to-exclude: "me"
+        ending: true
   apiq:OAR105:
-    description: "PUT requests are not recommended for resource paths containing 'get' or 'delete', as this may indicate a design flaw."
-    message: "OAR105: PUT request should not be used on paths containing 'get' or 'delete'."
+    description: "PUT requests are not recommended for resource paths with a segment or path parameter named like one of the words to exclude ('get' or 'delete' by default), as this may indicate a design flaw."
+    message: "{{error}}"
+    documentationUrl: "https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR105.md"
     severity: error
-    given: "$.paths[?(@property.match(/(get|delete)/))].put"
+    given: "$.paths"
     then:
-      function: falsy
+      function: apq-verb-path-words
+      functionOptions:
+        method: put
+        words-to-exclude: "get,delete"
   apiq:OAR106:
-    description: "PATCH requests are not recommended for resource paths containing 'get' or 'delete', as this may indicate a design flaw."
-    message: "OAR106: PATCH request should not be used on paths containing 'get' or 'delete'."
+    description: "PATCH requests are not recommended for resource paths with a segment or path parameter named like one of the words to exclude ('get' or 'delete' by default), as this may indicate a design flaw."
+    message: "{{error}}"
+    documentationUrl: "https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR106.md"
     severity: error
-    given: "$.paths[?(@property.match(/(get|delete)/))].patch"
+    given: "$.paths"
     then:
-      function: falsy
+      function: apq-verb-path-words
+      functionOptions:
+        method: patch
+        words-to-exclude: "get,delete"
   apiq:OAR107:
-    description: "DELETE requests are not recommended for resource paths containing 'get' or 'delete', as this may indicate a design flaw."
-    message: "OAR107: DELETE request should not be used on paths containing 'get' or 'delete'."
+    description: "DELETE requests are not recommended for resource paths with a segment or path parameter named like one of the words to exclude ('get' or 'delete' by default), as this may indicate a design flaw."
+    message: "{{error}}"
+    documentationUrl: "https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR107.md"
     severity: error
-    given: "$.paths[?(@property.match(/(get|delete)/))].delete"
+    given: "$.paths"
     then:
-      function: falsy
+      function: apq-verb-path-words
+      functionOptions:
+        method: delete
+        words-to-exclude: "get,delete"
   apiq:OAR108:
     description: "The schemas should match the provided examples."
     message: "OAR108: Schema does not match the provided example."
