@@ -332,7 +332,9 @@
       "then": {
         "function": "apq-collection-query-param-required",
         "functionOptions": {
-          "parameter-name": "$select"
+          "parameterName": "$select",
+          "paths": "/me,/health,/ping,/status",
+          "pathValidationStrategy": "/exclude"
         }
       }
     },

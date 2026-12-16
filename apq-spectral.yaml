@@ -313,7 +313,9 @@ rules:
     then:
       function: apq-collection-query-param-required
       functionOptions:
-        parameter-name: "$select"
+        parameterName: "$select"
+        paths: "/me,/health,/ping,/status"
+        pathValidationStrategy: "/exclude"
   apiq:OAR020:
     description: "$expand must be defined as a query parameter in collection operations (excluding detail endpoints and health checks)."
     message: "{{error}}"
