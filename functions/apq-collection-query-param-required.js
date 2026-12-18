@@ -82,7 +82,7 @@ module.exports = (given, options = {}, context) => {
   const results = [];
 
   Object.entries(given).forEach(([path, pathItem]) => {
-    if (!pathItem || typeof pathItem !== 'object') return;
+    if (!path.startsWith('/') || !pathItem || typeof pathItem !== 'object') return;
 
     const getOperation = pathItem.get;
     if (!getOperation || typeof getOperation !== 'object') return;
@@ -91,7 +91,8 @@ module.exports = (given, options = {}, context) => {
     if (!shouldIncludePath(path, patterns, strategy)) return;
     if (requiresPaginated && !hasResponseCode(getOperation, PAGINATED_RESPONSE_CODE)) return;
 
-    const param = findQueryParameter(getOperation.parameters, parameterName, context);
+    const param = findQueryParameter(getOperation.parameters, parameterName, context)
+      || findQueryParameter(pathItem.parameters, parameterName, context);
     if (!param) {
       results.push({
         message: `${ruleCode}: ${parameterName} must be defined as a query parameter in this operation.`,
