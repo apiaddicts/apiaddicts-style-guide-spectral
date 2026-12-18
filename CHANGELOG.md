@@ -7,6 +7,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.9.1] - 2026-12-18
+
+### Fixed
+
+- OAR018 - The `allowed-resources-paths` option now follows the Sonar format: groups separated by `;` or new lines, each one `<verbs>:<regexes>` with comma-separated methods and regular expressions, and every regular expression must match the whole path. A blank value falls back to the default, which now also allows the `archive`, `clone` and `restore` POST actions. `trace`, the OpenAPI 3.2 `query` method and `additionalOperations` are checked only when a group lists them. An invalid entry or regex is reported instead of breaking the rule.
+- OAR019 - The `$select` parameter is now declared with `parameterName`, `paths` (default `/me,/health,/ping,/status`) and `pathValidationStrategy` (`/exclude`), like OAR020-OAR025. The old `parameter-name` option is still accepted.
+- OAR019-OAR025 - A query parameter declared at path-item level now counts, and non-path keys under `paths` (such as `x-` extensions) are ignored.
+- OAR023 / OAR024 - `$total` and `$start` are now checked by the `apq-collection-query-param-required` function instead of a fixed JSONPath filter, so the `paths` and `pathValidationStrategy` options are applied. Detail endpoints are never checked.
+- OAR030 - The `status-endpoint` and `method` options are now applied (blank or non-string values fall back to `/status` and `get`). A method that is not a fixed field of the document's version is looked up in the OpenAPI 3.2 `additionalOperations`. The message now names the endpoint and method.
+- OAR033 - Request headers are now checked by the new `apq-request-headers` function with the options `mandatory-headers` (must be declared and marked as required), `allowed-headers`, `forbidden-headers` (default `Accept, Content-Type, Authorization`) and `path-exclusions`. Header names are compared case-insensitively, and path-item parameters, every HTTP method and OpenAPI 3.2 `additionalOperations` are checked.
+- OAR039 - The `required-codes-by-resources-paths` option now follows the Sonar format: `<verbs>:<regexes>:<codes>` groups with comma-separated values, where `a|b` accepts any of the alternatives and every regex must match the whole path. A blank value falls back to the default. `resources-exclusions` accepts comma-separated methods and paths, matched literally or as a whole regex. Response codes are compared case-insensitively and OpenAPI 3.2 `additionalOperations` are checked.
+- OAR053 / OAR114 - Every option (`mandatory-headers`, `allowed-headers`, `included-response-codes`, `excluded-response-codes`, `path-exclusions`) now accepts a comma-separated list or an array, and header names and response codes are compared case-insensitively. Each header outside `allowed-headers` is reported separately, on the header itself. Responses of OpenAPI 3.2 `additionalOperations` are checked, and `x-` extensions are ignored.
+- OAR054 - The host is now checked by the new `apq-host-format` function with the `host-regex` option (default `^([a-zA-Z0-9-]+\.)+apiquality\.io$`), applied to the OpenAPI 2 `host` or to the host of every root server URL.
+- OAR061-OAR065 - The `paths` option now matches paths segment by segment (`*` one segment, `**` zero or more), and response codes are compared case-insensitively. `mandatory-response-codes` accepts a comma-separated list or an array, and a blank value falls back to the rule's default codes. The message now lists the expected codes.
+- OAR071 - The mandatory query parameters are now set with the `mandatory-query-params` option (default `param1, param2, param3`) and checked by the new `apq-mandatory-query-params` function, with `paths` and `pathValidationStrategy`. Path-item parameters count.
+- OAR083 - The forbidden query parameters are now set with the `forbidden-query-params` option (default `email, password`) and checked by the new `apq-forbidden-query-params` function, with `paths` and `pathValidationStrategy`, in every operation and in OpenAPI 3.2 `additionalOperations`.
+- OAR089 / OAR090 - The suffix is now set with the `default-suffix` option (`Body` and `Response` by default) and checked by the new `apq-request-body-ref-suffix` and `apq-response-ref-suffix` functions, which share their logic with OAR088. References in operations and in `components` are checked.
+- OAR098 / OAR101 / OAR102 - The base path (OpenAPI 2 `basePath` or the path of every root server URL) is now checked by the new `apq-base-path-parts` function. OAR098 applies `long-base-path` (maximum number of parts, default `2`), OAR101 `first-part-values` and OAR102 `second-part-values` (comma-separated or array; blank or `-` allows any).
+- OAR103-OAR107 - The words are now set with the `words-to-exclude` option and checked by the new `apq-verb-path-words` function. A path is reported when a segment or path parameter is named like one of the words, instead of when the word appears anywhere in the path. OAR104 checks only the last segment and reports a path parameter there.
+- OAR113 - The `fieldName` and `fieldLocation` options now fall back to their defaults when blank. `path`, `operation`, `operation_<method>`, `response` and `response_<code>` form a chain where the field counts on the listed node, a listed ancestor or the document root. New locations: `schema`, `parameter`, `header` and any key of the document root.
+- The rules changed above now report their own message (`{{error}}`) and link to their documentation.
+
 ## [1.9.0] - 2026-12-03
 
 ### Added
