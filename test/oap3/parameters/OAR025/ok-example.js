@@ -49,7 +49,15 @@ module.exports = {
     },
     "/users": {
       "get": {
-        "responses": { "206": { "description": "out of scope (not /examples), ignored" } }
+        "parameters": [
+          { "name": "$limit", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": { "206": { "description": "ok" } }
+      }
+    },
+    "/me": {
+      "get": {
+        "responses": { "206": { "description": "excluded by the default paths, ignored" } }
       }
     },
     "/examples/{id}": {

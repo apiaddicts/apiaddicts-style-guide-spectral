@@ -31,7 +31,12 @@ module.exports = {
     },
     "/users": {
       "get": {
-        "responses": { "200": { "description": "out of scope (not /examples), ignored" } }
+        "responses": { "200": { "description": "missing filter" } }
+      }
+    },
+    "/me": {
+      "get": {
+        "responses": { "200": { "description": "excluded by the default paths, ignored" } }
       }
     },
     "/examples/{id}": {

@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.9.2] - 2026-12-22
+
+### Fixed
+
+- OAR022 - The default `paths` is now `/me,/health,/ping,/status` with `pathValidationStrategy` `/exclude`, like OAR019-OAR024, so every paginated collection is checked instead of only the `/examples` paths.
+- OAR025 - Same default `paths` and `pathValidationStrategy` as OAR022.
+- OAR028 - Same default `paths` and `pathValidationStrategy` as OAR022, for every collection.
+
 ## [1.9.1] - 2026-12-18
 
 ### Fixed
