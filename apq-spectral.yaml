@@ -348,8 +348,8 @@ rules:
       function: apq-collection-query-param-required
       functionOptions:
         parameterName: "$orderby"
-        paths: "/examples"
-        pathValidationStrategy: "/include"
+        paths: "/me,/health,/ping,/status"
+        pathValidationStrategy: "/exclude"
   apiq:OAR023:
     description: "$total must be defined as a query parameter in the collection GET operations selected by the configured paths (detail endpoints are never checked)."
     message: "{{error}}"
@@ -384,8 +384,8 @@ rules:
       function: apq-collection-query-param-required
       functionOptions:
         parameterName: "$limit"
-        paths: "/examples"
-        pathValidationStrategy: "/include"
+        paths: "/me,/health,/ping,/status"
+        pathValidationStrategy: "/exclude"
   apiq:OAR026:
     description: "The $total parameter default value should be false."
     message: "{{error}}"
@@ -409,8 +409,8 @@ rules:
       function: apq-collection-query-param-required
       functionOptions:
         parameterName: "$filter"
-        paths: "/examples"
-        pathValidationStrategy: "/include"
+        paths: "/me,/health,/ping,/status"
+        pathValidationStrategy: "/exclude"
   apiq:OAR029:
     description: "A response not compliant with the standard may cause application issues."
     message: "{{error}}"

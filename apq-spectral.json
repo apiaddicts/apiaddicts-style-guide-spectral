@@ -376,8 +376,8 @@
         "function": "apq-collection-query-param-required",
         "functionOptions": {
           "parameterName": "$orderby",
-          "paths": "/examples",
-          "pathValidationStrategy": "/include"
+          "paths": "/me,/health,/ping,/status",
+          "pathValidationStrategy": "/exclude"
         }
       }
     },
@@ -421,8 +421,8 @@
         "function": "apq-collection-query-param-required",
         "functionOptions": {
           "parameterName": "$limit",
-          "paths": "/examples",
-          "pathValidationStrategy": "/include"
+          "paths": "/me,/health,/ping,/status",
+          "pathValidationStrategy": "/exclude"
         }
       }
     },
@@ -453,8 +453,8 @@
         "function": "apq-collection-query-param-required",
         "functionOptions": {
           "parameterName": "$filter",
-          "paths": "/examples",
-          "pathValidationStrategy": "/include"
+          "paths": "/me,/health,/ping,/status",
+          "pathValidationStrategy": "/exclude"
         }
       }
     },

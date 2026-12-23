@@ -12,7 +12,7 @@ beforeAll(async () => {
 
 test('apiq:OAR028 should find errors', () => {
   return linter.run(oar028fail).then((results) => {
-    expect(results.length).toBe(4);
+    expect(results.length).toBe(5);
   });
 });
 
@@ -24,10 +24,10 @@ test('apiq:OAR028 should find no errors', () => {
 
 test('apiq:OAR028 respects a paths/pathValidationStrategy functionOptions override', async () => {
   const customLinter = await linterForRule('apiq:OAR028', {
-    functionOptions: { paths: '', pathValidationStrategy: '/exclude' },
+    functionOptions: { paths: '/examples', pathValidationStrategy: '/include' },
   });
 
   return customLinter.run(oar028fail).then((results) => {
-    expect(results.length).toBe(5);
+    expect(results.length).toBe(4);
   });
 });
