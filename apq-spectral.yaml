@@ -193,7 +193,7 @@ rules:
       functionOptions:
         naming-convention: "kebab-case"
   apiq:OAR012:
-    description: "Path params, query params, object names and property names should follow the configured naming convention. You can configure snake_case (default), kebab-case, camelCase or UpperCamelCase"
+    description: "Path params, query params and property names should follow the configured naming convention, and object names can follow a different one. You can configure snake_case (default), kebab-case, camelCase or UpperCamelCase for each"
     message: "OAR012: Path params, query params, object names and property names must follow the configured naming convention."
     documentationUrl: "https://github.com/apiaddicts/apiaddicts-style-guide-spectral/blob/main/docs/resources/OAR012.md"
     severity: warn
