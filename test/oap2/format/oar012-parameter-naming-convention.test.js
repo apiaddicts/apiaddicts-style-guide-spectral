@@ -4,6 +4,8 @@ const { linterForRule } = require('../../helpers/utils');
 
 const failExample = require('./OAR012/fail-example');
 const okExample = require('./OAR012/ok-example');
+const failObjectNames = require('./OAR012/fail-object-names');
+const okObjectNames = require('./OAR012/ok-object-names');
 
 const RULE = 'apiq:OAR012';
 const MESSAGE = 'OAR012: Path params, query params, object names and property names must follow the configured naming convention.';
@@ -56,5 +58,28 @@ describe('apiq:OAR012 - OpenAPI 2.0', () => {
     expect(results).toContain('paths /pets/{pet_id} parameters 0 name');
     expect(results).toContain('definitions pet_owner');
     expect((await camel.run(failExample)).filter((r) => r.code === RULE).map((r) => r.path.join(' '))).not.toContain('definitions base_pet properties tagList');
+  });
+
+  test('applies object-naming-convention only to the definitions names', async () => {
+    const functionOptions = { 'naming-convention': 'camelCase', 'object-naming-convention': 'UpperCamelCase' };
+    const run = async (document) => sorted((await (await linterForRule(RULE, { functionOptions })).run(document)).filter((r) => r.code === RULE).map((r) => r.path));
+    expect(await run(okObjectNames)).toEqual([]);
+    expect(await run(failObjectNames)).toEqual(sorted([
+      at('paths /orders/{order_id} parameters 0 name'),
+      at('paths /orders get parameters 1 name'),
+      at('parameters sortField name'),
+      at('definitions purchase_order'),
+      at('definitions orderLine'),
+      at('definitions order-list'),
+      at('definitions purchase_order properties delivery_address'),
+      at('definitions purchase_order properties delivery_address properties zip_code'),
+      at('definitions order-list allOf 1 properties order_items'),
+    ]));
+  });
+
+  test('definitions names follow naming-convention when object-naming-convention is not set', async () => {
+    const camel = await linterForRule(RULE, { functionOptions: { 'naming-convention': 'camelCase' } });
+    const results = (await camel.run(okObjectNames)).filter((r) => r.code === RULE).map((r) => r.path);
+    expect(sorted(results)).toEqual(sorted(Object.keys(okObjectNames.definitions).map((name) => ['definitions', name])));
   });
 });

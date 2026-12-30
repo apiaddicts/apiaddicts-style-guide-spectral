@@ -17,6 +17,8 @@ const okExample320 = require('./OAR012/ok-example-320');
 const failConventions = require('./OAR012/fail-conventions');
 const failCompositions = require('./OAR012/fail-compositions');
 const okCompositions = require('./OAR012/ok-compositions');
+const failObjectNames = require('./OAR012/fail-object-names');
+const okObjectNames = require('./OAR012/ok-object-names');
 
 const RULE = 'apiq:OAR012';
 const MESSAGE = 'OAR012: Path params, query params, object names and property names must follow the configured naming convention.';
@@ -304,6 +306,72 @@ describe('apiq:OAR012 - naming-convention values', () => {
   test('the ruleset default is snake_case', async () => {
     const linter = await linterFor(undefined);
     expect(await findings(linter, failConventions)).toEqual(expectedFor(S));
+  });
+});
+
+describe('apiq:OAR012 - object-naming-convention', () => {
+  const FAIL = {
+    '3.0.3': [
+      at('paths /orders/{order_id} parameters 0 name'),
+      at('paths /orders get parameters 1 name'),
+      at('paths /orders post callbacks statusChanged {$request.body#/callbackUrl} post requestBody content application/json schema properties new_status'),
+      at('components parameters sortField name'),
+      at('components schemas purchase_order'),
+      at('components schemas orderLine'),
+      at('components schemas order-list'),
+      at('components schemas purchase_order properties delivery_address properties zip_code'),
+      at('components schemas purchase_order properties delivery_address'),
+      at('components schemas order-list allOf 1 properties order_items'),
+    ],
+  };
+  FAIL['3.1.0'] = [...FAIL['3.0.3'], at('webhooks stockAlert post requestBody content application/json schema properties alert_level')];
+  FAIL['3.2.0'] = [...FAIL['3.1.0'], at('paths /orders query parameters 0 name'), at('paths /orders additionalOperations COPY parameters 0 name')];
+  const optionsFor = (naming, objectNaming) => ({ functionOptions: { 'naming-convention': naming, 'object-naming-convention': objectNaming } });
+  const objectNames = (paths) => paths.filter((path) => path.length === 3 && path[1] === 'schemas');
+
+  test.each(['3.0.3', '3.1.0', '3.2.0'])('%s checks object names with their own convention and the rest with naming-convention', async (openapi) => {
+    const linter = await linterForRule(RULE, optionsFor(C, U));
+    expect(await findings(linter, failObjectNames(openapi))).toEqual(sorted(FAIL[openapi]));
+    expect(await findings(linter, okObjectNames(openapi))).toEqual([]);
+  });
+
+  test('a single convention cannot accept camelCase members with UpperCamelCase objects', async () => {
+    const document = okObjectNames('3.2.0');
+    const names = Object.keys(document.components.schemas);
+    expect(await findings(await linterFor(C), document)).toEqual(sorted(names.map((name) => ['components', 'schemas', name])));
+    const upper = await findings(await linterFor(U), document);
+    expect(objectNames(upper)).toEqual([]);
+    expect(upper.length).toBeGreaterThan(0);
+  });
+
+  test.each(CONVENTIONS.flatMap((naming) => CONVENTIONS.map((objectNaming) => [naming, objectNaming])))(
+    'members %s and objects %s are each reported by their own convention',
+    async (naming, objectNaming) => {
+      const document = failObjectNames('3.2.0');
+      const both = await findings(await linterForRule(RULE, optionsFor(naming, objectNaming)), document);
+      const members = await findings(await linterFor(naming), document);
+      const objects = await findings(await linterFor(objectNaming), document);
+      const isObjectName = (path) => path.length === 3 && path[1] === 'schemas';
+      expect(both).toEqual(sorted([...members.filter((path) => !isObjectName(path)), ...objectNames(objects)]));
+    },
+  );
+
+  test.each([
+    ['absent', undefined],
+    ['null', null],
+    ['empty', ''],
+    ['unknown', 'PascalCase'],
+    ['a number', 42],
+  ])('object names follow naming-convention when it is %s', async (_label, value) => {
+    const document = failObjectNames('3.1.0');
+    expect(await findings(await linterForRule(RULE, optionsFor(C, value)), document)).toEqual(await findings(await linterFor(C), document));
+  });
+
+  test('is trimmed and case-insensitive, and applies with the default naming-convention', async () => {
+    const linter = await linterForRule(RULE, { functionOptions: { 'object-naming-convention': '  uppercamelcase ' } });
+    const document = okObjectNames('3.0.3');
+    expect(objectNames(await findings(linter, document))).toEqual([]);
+    expect(await findings(linter, document)).toEqual((await findings(await linterFor(S), document)).filter((path) => objectNames([path]).length === 0));
   });
 });
 

@@ -33,18 +33,26 @@ const documentVersion = (root) => {
   return 'v3';
 };
 
-const resolveConvention = (options) => {
-  const option = isObject(options) ? (options['naming-convention'] ?? options.namingConvention) : undefined;
-  if (typeof option !== 'string') return DEFAULT_CONVENTION;
+const conventionNamed = (option) => {
+  if (typeof option !== 'string') return undefined;
   const wanted = option.trim().toLowerCase();
-  return Object.keys(NAMING_REGEX).find((name) => name.toLowerCase() === wanted) || DEFAULT_CONVENTION;
+  return Object.keys(NAMING_REGEX).find((name) => name.toLowerCase() === wanted);
+};
+
+const resolveConventions = (options) => {
+  const settings = isObject(options) ? options : {};
+  const naming = conventionNamed(settings['naming-convention'] ?? settings.namingConvention) || DEFAULT_CONVENTION;
+  return { naming, objectNaming: conventionNamed(settings['object-naming-convention']) || naming };
 };
 
 /**
  * @param {object} root - The unresolved document (given: "$", resolved: false)
  * @param {object} options
- * @param {string} options['naming-convention'] snake_case (default), kebab-case, camelCase or UpperCamelCase, trimmed and
- *   case-insensitive; any other value falls back to snake_case. `namingConvention` is read when `naming-convention` is null or absent
+ * @param {string} options['naming-convention'] convention of the path params, query params and property names: snake_case
+ *   (default), kebab-case, camelCase or UpperCamelCase, trimmed and case-insensitive; any other value falls back to snake_case.
+ *   `namingConvention` is read when `naming-convention` is null or absent
+ * @param {string} options['object-naming-convention'] convention of the object names, with the same values; when it is absent
+ *   or has any other value, object names follow `naming-convention`
  * @param {import('@stoplight/spectral-core').RulesetFunctionContext} context
  * @returns {Array<{message: string, path: Array<string|number>}>} one result per name that does not follow the convention:
  *   the name of every path and query parameter, every property name of every schema of the
@@ -58,8 +66,8 @@ module.exports = (root, options, context) => {
   const version = documentVersion(root);
   if (version === null) return [];
 
-  const regex = NAMING_REGEX[resolveConvention(options)];
-  const follows = (name) => NAME_EXCEPTIONS.has(name) || (name !== '' && regex.test(name));
+  const { naming, objectNaming } = resolveConventions(options);
+  const follows = (name, convention) => NAME_EXCEPTIONS.has(name) || (name !== '' && NAMING_REGEX[convention].test(name));
   const ruleCode = context && context.rule && context.rule.name ? context.rule.name.split(':').pop() : 'OAR012';
   const message = `${ruleCode}: Path params, query params, object names and property names must follow the configured naming convention.`;
   const document = context && context.document;
@@ -158,8 +166,8 @@ module.exports = (root, options, context) => {
     reported.add(id);
     results.push({ message, path });
   };
-  const checkName = (cursor, name, ...keys) => {
-    if (!follows(name)) report(cursor, ...keys);
+  const checkName = (cursor, name, convention, ...keys) => {
+    if (!follows(name, convention)) report(cursor, ...keys);
   };
 
   const eachKey = (cursor, visit) => {
@@ -179,7 +187,7 @@ module.exports = (root, options, context) => {
       const properties = step(cursor, 'properties');
       Object.keys(node.properties).forEach((name) => {
         if (node.properties[name] === false) return;
-        checkName(cursor, name, 'properties', name);
+        checkName(cursor, name, naming, 'properties', name);
         walkSchema(enter(properties, name));
       });
     }
@@ -226,7 +234,7 @@ module.exports = (root, options, context) => {
   const walkParameter = (cursor) => {
     const { node } = cursor;
     if (!isObject(node) || !firstVisit(cursor, 'parameter')) return;
-    if (CHECKED_LOCATIONS.has(node.in) && typeof node.name === 'string') checkName(cursor, node.name, 'name');
+    if (CHECKED_LOCATIONS.has(node.in) && typeof node.name === 'string') checkName(cursor, node.name, naming, 'name');
     walkSchema(enter(cursor, 'schema'));
     if (isV3) walkContent(step(cursor, 'content'));
   };
@@ -273,7 +281,7 @@ module.exports = (root, options, context) => {
   const checkObjectNames = (cursor) => {
     if (!isObject(cursor.node)) return;
     Object.keys(cursor.node).forEach((name) => {
-      checkName(cursor, name, name);
+      checkName(cursor, name, objectNaming, name);
       walkSchema(enter(cursor, name));
     });
   };
